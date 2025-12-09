@@ -1,0 +1,62 @@
+# Main application settings
+app:
+  title: "FastAPI broker part"
+  version: "0.1.0"
+  root_path: "/broker/v0"
+  frontend_url: "http://localhost:8000"
+  default_redirect_url: "http://localhost:8000"
+  debug: true
+
+# Logging configuration
+logging:
+  level: "DEBUG"
+  json_enabled: false
+  extra_context: true
+  ignore_paths:
+    - "/srv/health"
+    - "/metrics"
+    - "/docs"
+    - "/openapi.json"
+    - "/redoc"
+
+# CORS and middleware settings
+middleware:
+  cors: true
+  allow_origins:
+    - "http://localhost:8000"
+  allow_credentials: true
+  allow_methods:
+    - "GET"
+    - "POST"
+    - "PUT"
+    - "PATCH"
+    - "DELETE"
+    - "OPTIONS"
+  allow_headers:
+    - "Content-Type"
+    - "Authorization"
+    - "X-Requested-With"
+    - "X-CSRF-Token"
+    - "X-XSRF-TOKEN"
+    - "X-Real-IP"
+    - "X-Forwarded-For"
+    - "user-agent"
+
+nal_aiosock_broker_service:
+  host: "aiosock_broker"
+
+nal_users_service:
+  host: "localhost"
+  service_url: "v1/user/service"
+
+# Database configuration (non-sensitive data)
+database:
+  host: "localhost"
+  engine: "postgresql"
+  driver: "asyncpg"
+  target_schema: "broker_service"
+
+redis:
+  host: "localhost"
+  port: 6375
+  db: 0

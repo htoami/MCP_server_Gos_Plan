@@ -1,0 +1,77 @@
+networks:
+  nal_broker_network:
+    driver: host
+    external: true
+    name: nal_broker_network
+
+volumes:
+#  broker-postgres-data-dev:
+  broker-redis-data-dev:
+  pulsar-certs:
+    external: true
+    name: aiopulsar_pulsar-certs # with project name prefix before volume name
+
+
+services:
+  broker-api:
+    build:
+      ssh:
+        - default
+      context: .
+      target: development
+    container_name: broker-api
+    command: python server/pulsar_server.py
+    volumes:
+      - ./logs:/app/logs:rw
+      - ./.secrets.yml:/app/.secrets.yml:ro
+      - ./settings.yml:/app/settings.yml:ro
+      - ./.env:/app/.env:ro
+      - pulsar-certs:/pulsar/certs:ro
+    depends_on:
+#      postgres:
+#        condition: service_healthy
+      broker-redis:
+        condition: service_healthy
+    networks:
+      - nal_broker_network
+
+#  broker-postgres:
+#    image: postgres:17-bookworm
+#    container_name: postgres
+#    env_file:
+#      - .env
+#    volumes:
+#      - broker-postgres-data-dev:/var/lib/postgresql/data
+#    healthcheck:
+#      test: [ "CMD-SHELL", "pg_isready -U nal_service -d nal_service_db" ]
+#      interval: 3s
+#      timeout: 5s
+#      retries: 5
+#      start_period: 10s
+#    networks:
+#      - nal_broker_network
+
+  broker-redis:
+    image: redis:8.2-alpine
+    container_name: broker-redis
+    command: redis-server --requirepass ${NAL_REDIS_PASSWORD}
+    restart: on-failure:5
+    networks:
+      - nal_broker_network
+    environment:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+    healthcheck:
+      test: [ "CMD", "redis-cli", "-a", "${NAL_REDIS_PASSWORD}", "ping" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    deploy:
+      restart_policy:
+        condition: on-failure
+        delay: 10s
+        max_attempts: 5
+        window: 300s
+    volumes:
+      - broker-redis-data-dev:/data
