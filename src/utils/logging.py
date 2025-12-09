@@ -87,14 +87,6 @@ def _json_sink_wrapper() -> Callable[[loguru.Message], None]:
 
 
 def setup_logging() -> None:
-    # Disabling uvicorn logs
-    loggers = (
-        logging.getLogger(name)
-        for name in logging.root.manager.loggerDict
-        if name.startswith("uvicorn")
-    )
-    for uvicorn_logger in loggers:
-        uvicorn_logger.addFilter(HealthCheckFilter())
     # Setup logging
     logging.basicConfig(handlers=[InterceptHandler()], level=0)
     loguru_handlers = []
