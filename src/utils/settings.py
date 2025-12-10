@@ -25,7 +25,6 @@ class App(BaseModel):
     title: str
     version: str
     root_path: str
-    debug: bool
     port: int
     host: str
     opentelemetry_available: bool
@@ -59,21 +58,10 @@ class App(BaseModel):
         return self
 
 
-class Logging(BaseModel):
-    """Logging configuration."""
-
-    level: str
-    json_enabled: bool
-    extra_context: bool
-    ignore_paths: list[str]
-    log_dir: str | None = None
-
-
 class Settings(BaseSettings):
     """Main configuration class."""
 
     app: App
-    logging: Logging
 
     # skip extra validation for Dynaconf compatibility
     model_config = {
@@ -99,17 +87,14 @@ def load_settings(settings_dir: str | Path | None = None) -> Settings:
         Path(settings_dir) if isinstance(settings_dir, str) else settings_dir
     )
 
-    settings_file = settings_path / "settings.yml"
     secrets_file = settings_path / ".secrets.yml"
 
-    # Check if settings file exists
-    if not settings_file.exists():
-        raise FileNotFoundError(f"Settings file not found: {settings_file}")
+    # Check if secrets file exists
+    if not secrets_file.exists():
+        raise FileNotFoundError(f"Settings file not found: {secrets_file}")
 
     # Prepare list of configuration files
-    config_files = [str(settings_file)]
-    if secrets_file.exists():
-        config_files.append(str(secrets_file))
+    config_files = [str(secrets_file)]
 
     # Load configuration using Dynaconf
     dynaconf_settings = Dynaconf(

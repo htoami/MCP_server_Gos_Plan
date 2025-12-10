@@ -81,7 +81,6 @@ COPY --from=builder --chown=produser:produser /build/.venv /app/.venv
 
 # Copy application source code
 COPY --chown=produser:produser src/ /app/src
-COPY --chown=produser:produser settings.yml /app/settings.yml
 COPY --chown=produser:produser --chmod=600 .secrets.yml /app/.secrets.yml
 
 # Switch to unprivileged user

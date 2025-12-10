@@ -8,8 +8,8 @@ from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
-from mcp_instance import mcp
-from utils.settings import settings
+from src.mcp_instance import mcp
+from src.utils.settings import settings
 
 fastmcp.settings.port = settings.app.port
 fastmcp.settings.host = settings.app.host
@@ -75,7 +75,7 @@ init_tracing()
 # Импортируем инструменты
 print("🔧 Загружаем инструменты...")
 try:
-    from .tools.gosplan_search import search_purchases
+    from src.tools.gosplan_search import search_purchases
 
     print("✅ search_purchases загружен")
 except Exception as e:
@@ -85,7 +85,7 @@ except Exception as e:
     traceback.print_exc()
 
 try:
-    from .tools.gosplan_details import get_purchase_details
+    from src.tools.gosplan_details import get_purchase_details
 
     print("✅ get_purchase_details загружен")
 except Exception as e:
