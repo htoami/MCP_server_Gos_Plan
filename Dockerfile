@@ -2,11 +2,7 @@
 FROM python:3.13-alpine AS base
 
 RUN apk add --no-cache \
-    openssh-client \
     poetry
-
-RUN mkdir -p /root/.ssh && \
-    ssh-keyscan -p 1469 gitlab.nal.digital > /root/.ssh/known_hosts
 
 COPY pyproject.toml poetry.lock* /build/
 
@@ -21,8 +17,7 @@ RUN poetry config virtualenvs.create true \
     && poetry config virtualenvs.in-project true
 
 # Install all dependencies with caching
-RUN --mount=type=ssh \
-    --mount=type=cache,target=/root/.cache/pip \
+RUN --mount=type=cache,target=/root/.cache/pip \
     --mount=type=cache,target=/root/.cache/poetry \
     poetry install --all-groups --no-root
 
@@ -49,9 +44,6 @@ USER devuser
 
 # Copy application source code
 COPY --chown=devuser:devuser src/ /app/src
-COPY --chown=devuser:devuser server/ /app/server
-COPY --chown=devuser:devuser runtime_tests/ /app/runtime_tests
-COPY --chown=devuser:devuser broker_api_submodule/ /app/broker_api_submodule
 
 # Configure environment variables
 ENV PATH="/app/.venv/bin:$PATH" \
@@ -70,8 +62,7 @@ WORKDIR /build
 # Configure Poetry for production build
 RUN poetry config virtualenvs.in-project true
 # Install only production dependencies
-RUN --mount=type=secret,id=gitlab_ssh_key,dst=/root/.ssh/id_ed25519 \
-    poetry install --only=main --no-root
+RUN poetry install --only=main --no-root
 
 # =============================================================================
 # PRODUCTION STAGE
@@ -90,8 +81,7 @@ COPY --from=builder --chown=produser:produser /build/.venv /app/.venv
 
 # Copy application source code
 COPY --chown=produser:produser src/ /app/src
-COPY --chown=produser:produser server/ /app/server
-COPY --chown=devuser:devuser broker_api_submodule/ /app/broker_api_submodule
+COPY --chown=produser:produser settings.yml /app/settings.yml
 COPY --chown=produser:produser --chmod=600 .secrets.yml /app/.secrets.yml
 
 # Switch to unprivileged user

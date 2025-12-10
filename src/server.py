@@ -8,8 +8,8 @@ from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
-from .mcp_instance import mcp
-from .utils.settings import settings
+from mcp_instance import mcp
+from utils.settings import settings
 
 fastmcp.settings.port = settings.app.port
 fastmcp.settings.host = settings.app.host
@@ -75,17 +75,7 @@ init_tracing()
 # Импортируем инструменты
 print("🔧 Загружаем инструменты...")
 try:
-    from tools.instrument import tool_name
-
-    print("✅ loan_schedule_annuity загружен")
-except Exception as e:
-    print(f"❌ Ошибка импорта loan_schedule_annuity: {e}")
-    import traceback
-
-    traceback.print_exc()
-
-try:
-    from tools.gosplan_search import search_purchases
+    from .tools.gosplan_search import search_purchases
 
     print("✅ search_purchases загружен")
 except Exception as e:
@@ -95,7 +85,7 @@ except Exception as e:
     traceback.print_exc()
 
 try:
-    from tools.gosplan_details import get_purchase_details
+    from .tools.gosplan_details import get_purchase_details
 
     print("✅ get_purchase_details загружен")
 except Exception as e:
@@ -105,7 +95,6 @@ except Exception as e:
     traceback.print_exc()
 
 print("✅ Все инструменты загружены:")
-print("  - loan_schedule_annuity (аннуитетный кредит)")
 print("  - search_purchases (поиск государственных закупок)")
 print("  - get_purchase_details (детали государственной закупки)")
 

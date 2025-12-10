@@ -1,0 +1,21 @@
+networks:
+  mcp_network:
+    driver: bridge
+    name: mcp_network
+
+
+services:
+  mcp:
+    build:
+      context: .
+      target: production
+    container_name: mcp-server
+    command: python src/server.py
+    ports:
+    - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./logs:/app/logs:rw
+    networks:
+      - mcp_network

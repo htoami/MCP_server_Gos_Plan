@@ -31,8 +31,8 @@ tracer = trace.get_tracer(__name__)
 """,
 )
 async def get_purchase_details(
+    ctx: Context,
     purchase_number: str = Field(..., description="Номер закупки"),
-    ctx: Context = None,
 ) -> ToolResult:
     """
     Получение детальной информации о государственной закупке.

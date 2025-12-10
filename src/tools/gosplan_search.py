@@ -9,9 +9,8 @@ from mcp.types import TextContent
 from opentelemetry import trace
 from pydantic import Field, ValidationError
 
-from mcp_instance import mcp
-from metrics import API_CALLS
-
+from ..mcp_instance import mcp
+from ..metrics import API_CALLS
 from .models import PurchaseIndex, SearchPurchasesRequest
 from .utils import ToolResult, format_api_error, format_purchase_list
 
@@ -36,6 +35,7 @@ tracer = trace.get_tracer(__name__)
 """,
 )
 async def search_purchases(
+    ctx: Context,
     classifier: str | None = Field(None, description="Код ОКПД2"),
     submission_close_after: str | None = Field(
         None, description="ISO datetime"
@@ -46,7 +46,6 @@ async def search_purchases(
     region: int | None = Field(None, description="Код региона (1-99)"),
     limit: int = Field(20, ge=1, le=100),
     skip: int = Field(0, ge=0),
-    ctx: Context = None,
 ) -> ToolResult:
     """
     Поиск государственных закупок по 223-ФЗ.
