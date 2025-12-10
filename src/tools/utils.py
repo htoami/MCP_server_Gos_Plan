@@ -1,4 +1,4 @@
-"""#B8;8BK 4;O MCP 8=AB@C<5=B>2."""
+"""Утилиты для MCP инструментов."""
 
 import json
 import os
@@ -11,27 +11,27 @@ from mcp.types import TextContent
 
 @dataclass
 class ToolResult:
-    """#=8D8F8@>20==0O AB@C:BC@0 @57C;LB0B0 4;O MCP 8=AB@C<5=B>2."""
+    """Унифицированная структура результата для MCP инструментов."""
 
-    content: list[TextContent]  # '5;>25:>-G8B05<K9 B5:AB 4;O LLM
+    content: list[TextContent]  # Человеко-читаемый текст для LLM
     structured_content: (
         dict[str, Any] | list[dict[str, Any]]
-    )  # !K@K5 40==K5 API
-    meta: dict[str, Any]  # 5B040==K5 2K?>;=5=8O (?0@0<5B@K, AG5BG8:8)
+    )  # Сырые данные API
+    meta: dict[str, Any]  # Метаданные выполнения (параметры, счётчики)
 
 
 def _require_env_vars(vars: list[str]) -> dict[str, str]:
     """
-    @>25@:0 8 ?>;CG5=85 ?5@5<5==KE >:@C65=8O.
+    Проверка и получение переменных окружения.
 
     Args:
-        vars: !?8A>: 8<5= ?5@5<5==KE >:@C65=8O
+        vars: Список имён переменных окружения
 
     Returns:
-        !;>20@L ?5@5<5==KE >:@C65=8O
+        Словарь переменных окружения
 
     Raises:
-        McpError: A;8 :0:0O-;81> ?5@5<5==0O >BACBAB2C5B
+        McpError: Если какая-либо переменная отсутствует
     """
     missing = [v for v in vars if not os.getenv(v)]
     if missing:
@@ -46,19 +46,19 @@ def _require_env_vars(vars: list[str]) -> dict[str, str]:
 
 def format_api_error(text: str, code: int) -> str:
     """
-    $>@<0B8@>20=85 >H81:8 API 4;O >B>1@065=8O ?>;L7>20B5;N.
+    Форматирование ошибки API для отображения пользователю.
 
     Args:
-        text: "5:AB >B25B0 API
-        code: HTTP :>4 >B25B0
+        text: Текст ответа API
+        code: HTTP код ответа
 
     Returns:
-        BD>@<0B8@>20==>5 A>>1I5=85 >1 >H81:5
+        Отформатированное сообщение об ошибке
     """
     if code == 404:
-        return ">:C<5=B =5 =0945="
+        return "Документ не найден"
     elif code == 422:
-        # 0@A8=3 >H81>: 20;840F88 Pydantic
+        # Парсинг ошибок валидации Pydantic
         try:
             error_data = json.loads(text)
             detail = error_data.get("detail", [])
@@ -68,7 +68,7 @@ def format_api_error(text: str, code: int) -> str:
                     loc = ".".join(str(x) for x in err.get("loc", []))
                     msg = err.get("msg", "Unknown error")
                     messages.append(f"{loc}: {msg}")
-                return "H81:8 20;840F88:\n  - " + "\n  - ".join(messages)
+                return "Ошибки валидации:\n  - " + "\n  - ".join(messages)
         except Exception:
             pass
     return f"HTTP {code}: {text[:200]}"
@@ -76,84 +76,84 @@ def format_api_error(text: str, code: int) -> str:
 
 def format_purchase_summary(purchase: dict[str, Any]) -> str:
     """
-    $>@<0B8@>20=85 :@0B:>9 8=D>@<0F88 > 70:C?:5.
+    Форматирование краткой информации о закупке.
 
     Args:
-        purchase: !;>20@L A 40==K<8 70:C?:8
+        purchase: Словарь с данными закупки
 
     Returns:
-        BD>@<0B8@>20==K9 B5:AB
+        Отформатированный текст
     """
     stage_map = {
-        1: ">40G0 70O2>:",
-        2: " 01>B0 :><8AA88",
-        3: "0:C?:0 7025@H5=0",
-        4: "0:C?:0 >B<5=5=0",
+        1: "Подача заявок",
+        2: "Работа комиссии",
+        3: "Закупка завершена",
+        4: "Закупка отменена",
     }
 
     okpd2_codes = ", ".join(purchase.get("okpd2") or [])
     close_at = purchase.get("submission_close_at")
-    close_at_str = close_at if close_at else "=5 C:070=>"
+    close_at_str = close_at if close_at else "не указано"
 
     max_price = purchase.get("max_price", 0)
-    max_price_str = f"{max_price:,.2f}" if max_price else "=5 C:070=>"
+    max_price_str = f"{max_price:,.2f}" if max_price else "не указано"
 
     return f"""---
-><5@ 70:C?:8: {purchase['purchase_number']}
-0:07G8: (): {purchase['customer']}
-@54<5B: {purchase['object_info']}
-0:A8<0;L=0O F5=0: {max_price_str} {purchase['currency_code']}
-:>=G0=85 ?>40G8 70O2>:: {close_at_str}
--B0?: {stage_map.get(purchase['stage'], '=58725AB=>')}
- 538>=: {purchase['region']}
-2: {okpd2_codes or '=5 C:070=>'}
+Номер закупки: {purchase['purchase_number']}
+Заказчик (ИНН): {purchase['customer']}
+Предмет: {purchase['object_info']}
+Максимальная цена: {max_price_str} {purchase['currency_code']}
+Окончание подачи заявок: {close_at_str}
+Этап: {stage_map.get(purchase['stage'], 'неизвестно')}
+Регион: {purchase['region']}
+ОКПД2: {okpd2_codes or 'не указано'}
 ---"""
 
 
 def format_purchase_list(purchases: list[dict[str, Any]], total: int) -> str:
     """
-    $>@<0B8@>20=85 A?8A:0 70:C?>:.
+    Форматирование списка закупок.
 
     Args:
-        purchases: !?8A>: 70:C?>:
-        total: 1I55 :>;8G5AB2> =0945==KE 70:C?>:
+        purchases: Список закупок
+        total: Общее количество найденных закупок
 
     Returns:
-        BD>@<0B8@>20==K9 B5:AB
+        Отформатированный текст
     """
-    header = f"0945=> 70:C?>:: {total}\n>:070=>: {len(purchases)}\n\n"
+    header = f"Найдено закупок: {total}\nПоказано: {len(purchases)}\n\n"
     summaries = [format_purchase_summary(p) for p in purchases]
     return header + "\n\n".join(summaries)
 
 
 def format_purchase_details(purchase: dict[str, Any]) -> str:
     """
-    $>@<0B8@>20=85 45B0;L=>9 8=D>@<0F88 > 70:C?:5 A 4>:C<5=B0<8.
+    Форматирование детальной информации о закупке с документами.
 
     Args:
-        purchase: !;>20@L A 40==K<8 70:C?:8
+        purchase: Словарь с данными закупки
 
     Returns:
-        BD>@<0B8@>20==K9 B5:AB
+        Отформатированный текст
     """
     text = format_purchase_summary(purchase)
 
-    # >102;O5< <5AB0 ?>AB02:8
+    # Добавляем места поставки
     if purchase.get("delivery_places"):
-        text += "\n\n5AB0 ?>AB02:8:\n"
+        text += "\n\nМеста поставки:\n"
         for place in purchase["delivery_places"]:
             text += f"  - {place}\n"
 
-    # >102;O5< 4>:C<5=BK
+    # Добавляем документы
     docs = purchase.get("docs", [])
-    text += f"\n\n>:C<5=BK 70:C?:8 ({len(docs)}):\n"
+    text += f"\n\nДокументы закупки ({len(docs)}):\n"
     for doc in docs:
-        text += f"  - {doc['doc_type']} (>?C1;8:>20=>: {doc['published_at']})\n"
+        text += f"  - {doc['doc_type']} (опубликовано: {doc['published_at']})\n"
 
-    # >102;O5< A2O70==K5 ?;0=K
+    # Добавляем связанные планы
     if purchase.get("plan_numbers"):
         text += (
-            f"\n\n!2O70==K5 ?;0=K 70:C?>:: {', '.join(purchase['plan_numbers'])}\n"
+            f"\n\nСвязанные планы закупок: {', '.join(purchase['plan_numbers'])}\n"
         )
 
     return text
